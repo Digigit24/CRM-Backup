@@ -14,8 +14,10 @@ dependencies:
   supabase_flutter: ^2.5.6
   flutter_dotenv: ^5.1.0
   google_fonts: ^6.1.0
+  flutter_chat_core: ^2.0.0
+  flutter_chat_ui: ^2.0.0
   shared_preferences: ^2.2.2
-  intl: ^0.18.1
+  intl: ^0.19.0
   http: ^1.2.2
 
 dev_dependencies:
@@ -28,3 +30,7 @@ flutter:
 
   assets:
     - assets/env/.env
+    - assets/icons/
+    - assets/icons/1.png
+    - assets/icons/2.png
+    - assets/icons/3.png
