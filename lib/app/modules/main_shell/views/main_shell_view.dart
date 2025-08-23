@@ -17,7 +17,7 @@ import '../../payments/views/payment_view.dart';
 import '../../payments/bindings/payment_binding.dart';
 import '../../payments/controllers/payment_controller.dart';
 import '../../../data/models/lead_model.dart';
-import '../../../global_widgets/lead_form_bottom_sheet.dart';
+import '../../../global_widgets/global_bottom_sheet_handler.dart';
 
 class MainShellView extends StatefulWidget {
   const MainShellView({Key? key}) : super(key: key);
@@ -33,11 +33,17 @@ class _MainShellViewState extends State<MainShellView> {
     (_) => GlobalKey<NavigatorState>(),
   );
 
+  // Global bottom sheet handler
+  late GlobalBottomSheetHandler _globalBottomSheetHandler;
+
   @override
   void initState() {
     super.initState();
     _ensureTabDependencies();
     _selectedIndex.value = _indexFromRoute(Get.currentRoute);
+
+    // Initialize global bottom sheet handler
+    _setupGlobalBottomSheetHandler();
   }
 
   void _ensureTabDependencies() {
@@ -56,8 +62,27 @@ class _MainShellViewState extends State<MainShellView> {
     }
   }
 
+  void _setupGlobalBottomSheetHandler() {
+    // Create and register the global handler
+    _globalBottomSheetHandler = GlobalBottomSheetHandler();
+    Get.put<GlobalBottomSheetHandler>(
+      _globalBottomSheetHandler,
+      permanent: true,
+    );
+
+    // Set the main context after the first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _globalBottomSheetHandler.setMainContext(context);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Update the context in case it changes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _globalBottomSheetHandler.setMainContext(context);
+    });
+
     return Scaffold(
       extendBody: true, // let content extend behind translucent bottom bar
       body: ValueListenableBuilder<int>(
@@ -80,7 +105,7 @@ class _MainShellViewState extends State<MainShellView> {
           builder: (_, idx, __) => CrmBottomNavigationBar(
             currentIndex: idx,
             onTap: _onNavTap,
-            onAddAction: _onAddAction, // now an instance method with context
+            onAddAction: _onAddAction,
           ),
         ),
       ),
@@ -117,7 +142,7 @@ class _MainShellViewState extends State<MainShellView> {
   void _onAddAction(String action) {
     switch (action) {
       case 'lead':
-        _showLeadFormBottomSheet(context);
+        _showLeadFormBottomSheet();
         break;
       case 'task':
         // Navigate to Tasks tab
@@ -131,37 +156,31 @@ class _MainShellViewState extends State<MainShellView> {
         );
         break;
       case 'payment':
-        // Navigate to Payments tab (PaymentBinding already ensured)
+        // Navigate to Payments tab
         _onNavTap(3);
         break;
     }
   }
 
-  // Show the shared Lead bottom sheet using DashboardController callbacks
-  void _showLeadFormBottomSheet(BuildContext context, {LeadModel? lead}) {
+  // Show the shared Lead bottom sheet at the TOP LEVEL (MainShell context)
+  Future<void> _showLeadFormBottomSheet({LeadModel? lead}) async {
     final dashboard = Get.find<DashboardController>();
-    // showModalBottomSheet(
-    //   context: context,
-    //   isScrollControlled: true,
-    //   backgroundColor: Colors.transparent,
-    //   enableDrag: true,
-    //   isDismissible: true,
-    //   useSafeArea: true,
-    //   builder: (context) => DraggableScrollableSheet(
-    //     initialChildSize: 0.5,
-    //     minChildSize: 0.5,
-    //     maxChildSize: 1.0,
-    //     expand: false,
-    //     snap: true,
-    //     snapSizes: const [0.5, 0.7, 1.0],
-    //     builder: (context, scrollController) => LeadFormBottomSheet(
-    //       lead: lead,
-    //       onSave: dashboard.createLead,
-    //       onUpdate: dashboard.updateLead,
-    //       scrollController: scrollController,
-    //     ),
-    //   ),
-    // );
+
+    await _globalBottomSheetHandler.showLeadForm(
+      existingLead: lead,
+      onLeadSaved: () {
+        dashboard.refreshLeads(); // Refresh the dashboard
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    // Clean up the global handler
+    if (Get.isRegistered<GlobalBottomSheetHandler>()) {
+      Get.delete<GlobalBottomSheetHandler>();
+    }
+    super.dispose();
   }
 }
 

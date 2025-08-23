@@ -1,5 +1,3 @@
-// lib/app/modules/tasks/views/task_view.dart
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:crm/app/global_widgets/custom_header.dart';
@@ -23,7 +21,6 @@ class TaskView extends GetView<TaskController> {
         userRole: 'Member',
         selectedIndex: 2, // Tasks
         onItemSelected: (index) {
-          // TODO: integrate with main shell/tab switch if needed
           Get.back();
         },
       ),
@@ -42,13 +39,13 @@ class TaskView extends GetView<TaskController> {
             // Date Header
             DateHeaderWidget(),
 
+            // Simple toggle for "assigned to me" mode
+            _buildAssignedToMeToggle(context),
+
             // Filter Row
             const TaskFilterWidget(),
 
-            // Debug Panel
-            _DebugTasksPanel(),
-
-            // Task List
+            // Task List - properly wrapped to prevent overflow
             const Expanded(child: TaskListWidget()),
           ],
         ),
@@ -56,100 +53,35 @@ class TaskView extends GetView<TaskController> {
     );
   }
 
-  // Deprecated: inline app bar replaced by CustomHeader
-}
-
-class _DebugTasksPanel extends GetView<TaskController> {
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildAssignedToMeToggle(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Obx(
-        () => Card(
-          color: theme.cardColor,
-          elevation: 1,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.person_rounded,
+            size: 20,
+            color: theme.colorScheme.onSurface.withOpacity(0.7),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.bug_report, size: 18),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Debug: Task Fetch',
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const Spacer(),
-                    Switch.adaptive(
-                      value: controller.onlyAssignedToMe.value,
-                      onChanged: controller.setOnlyAssignedToMe,
-                      activeColor: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      controller.onlyAssignedToMe.value
-                          ? 'Assigned to me'
-                          : 'All tasks',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    _chip(theme, 'Fetched: ${controller.lastFetchCount.value}'),
-                    _chip(
-                      theme,
-                      'Selected: ${controller.selectedDateFormatted}',
-                    ),
-                    _chip(theme, 'Filter: ${controller.selectedFilter.value}'),
-                  ],
-                ),
-                if (controller.lastError.value.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Error: ${controller.lastError.value}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.red,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: controller.refreshTasks,
-                      icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('Reload'),
-                    ),
-                  ],
-                ),
-              ],
+          const SizedBox(width: 12),
+          Text(
+            'Show only tasks assigned to me',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w500,
             ),
           ),
-        ),
+          const Spacer(),
+          Obx(
+            () => Switch.adaptive(
+              value: controller.onlyAssignedToMe.value,
+              onChanged: controller.setOnlyAssignedToMe,
+              activeColor: theme.colorScheme.primary,
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _chip(ThemeData theme, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color:
-            theme.chipTheme.backgroundColor ??
-            theme.hoverColor.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(label, style: theme.textTheme.bodySmall),
     );
   }
 }

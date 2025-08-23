@@ -7,7 +7,8 @@ import '../modules/main_shell/views/main_shell_view.dart';
 import '../modules/settings/views/settings_view.dart';
 import '../modules/settings/bindings/settings_binding.dart';
 import '../modules/lead_detail/views/lead_detail_view.dart';
-import '../modules/lead_detail/binding/lead_detail_binding.dart';
+import '../modules/lead_detail/binding/lead_detail_binding.dart'
+    as lead_detail_binding;
 import '../modules/payments/views/payment_view.dart';
 import '../modules/payments/bindings/payment_binding.dart';
 import '../modules/contacts/views/contacts_view.dart';
@@ -60,7 +61,7 @@ class AppPages {
       name: Routes.LEAD_DETAIL,
       page: () => const LeadDetailView(),
       middlewares: [AuthMiddleware()],
-      binding: LeadDetailBinding(),
+      binding: lead_detail_binding.LeadDetailBinding(),
     ),
   ];
 }

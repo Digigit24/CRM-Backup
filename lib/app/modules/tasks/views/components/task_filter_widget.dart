@@ -1,8 +1,7 @@
-// lib/app/modules/tasks/widgets/task_filter_widget.dart
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/task_controller.dart';
+import '../../../../core/theme/color_theme.dart';
 
 class TaskFilterWidget extends GetView<TaskController> {
   const TaskFilterWidget({super.key});
@@ -12,81 +11,107 @@ class TaskFilterWidget extends GetView<TaskController> {
     final theme = Theme.of(context);
 
     return Container(
-      height: 50,
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Obx(() {
-        return Row(
-          children: [
-            // Filter chips
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildFilterChip('All', 'all', Icons.list_rounded, theme),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      'Overdue',
-                      'overdue',
-                      Icons.warning_rounded,
-                      theme,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      'High Priority',
-                      'high_priority',
-                      Icons.priority_high_rounded,
-                      theme,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      'Incomplete',
-                      'incomplete',
-                      Icons.radio_button_unchecked,
-                      theme,
-                    ),
-                  ],
-                ),
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Filter Tasks',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        );
-      }),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 40,
+            child: Obx(() {
+              return ListView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                children: [
+                  _buildModernFilterChip(
+                    context,
+                    'All Tasks',
+                    'all',
+                    Icons.list_rounded,
+                    controller.selectedFilter.value == 'all',
+                    () => controller.changeFilter('all'),
+                  ),
+                  const SizedBox(width: 12),
+                  _buildModernFilterChip(
+                    context,
+                    'To Do',
+                    'incomplete',
+                    Icons.radio_button_unchecked_rounded,
+                    controller.selectedFilter.value == 'incomplete',
+                    () => controller.changeFilter('incomplete'),
+                  ),
+                  const SizedBox(width: 12),
+                  _buildModernFilterChip(
+                    context,
+                    'High Priority',
+                    'high_priority',
+                    Icons.priority_high_rounded,
+                    controller.selectedFilter.value == 'high_priority',
+                    () => controller.changeFilter('high_priority'),
+                  ),
+                  const SizedBox(width: 12),
+                  _buildModernFilterChip(
+                    context,
+                    'Overdue',
+                    'overdue',
+                    Icons.warning_rounded,
+                    controller.selectedFilter.value == 'overdue',
+                    () => controller.changeFilter('overdue'),
+                  ),
+                  const SizedBox(width: 12),
+                  _buildModernFilterChip(
+                    context,
+                    'Assigned to Me',
+                    'assigned_to_me',
+                    Icons.person_rounded,
+                    controller.onlyAssignedToMe.value,
+                    () => controller.setOnlyAssignedToMe(
+                      !controller.onlyAssignedToMe.value,
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
     );
   }
 
-  Widget _buildFilterChip(
+  Widget _buildModernFilterChip(
+    BuildContext context,
     String label,
     String filterValue,
     IconData icon,
-    ThemeData theme,
+    bool isSelected,
+    VoidCallback onTap,
   ) {
-    final isSelected = controller.selectedFilter.value == filterValue;
+    final theme = Theme.of(context);
 
     return GestureDetector(
-      onTap: () => controller.changeFilter(filterValue),
+      onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? theme.primaryColor : theme.cardColor,
-          borderRadius: BorderRadius.circular(25),
+          gradient: isSelected
+              ? const LinearGradient(colors: AppColors.blueGradient)
+              : null,
+          color: isSelected ? null : theme.cardColor,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
-                ? theme.primaryColor
-                : theme.dividerColor.withOpacity(0.2),
-            width: 1,
+                ? Colors.transparent
+                : theme.colorScheme.onSurface.withOpacity(0.1),
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: theme.primaryColor.withOpacity(0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -96,16 +121,14 @@ class TaskFilterWidget extends GetView<TaskController> {
               size: 16,
               color: isSelected
                   ? Colors.white
-                  : theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
+                  : theme.colorScheme.onSurface.withOpacity(0.7),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: isSelected
-                    ? Colors.white
-                    : theme.textTheme.bodyMedium?.color?.withOpacity(0.8),
-                fontWeight: FontWeight.w500,
+                color: isSelected ? Colors.white : theme.colorScheme.onSurface,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ],

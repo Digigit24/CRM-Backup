@@ -1,14 +1,13 @@
-import 'package:crm/app/global_widgets/action_button.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../data/models/lead_model.dart';
-import '../../../core/utils/crm_bottom_sheet_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LeadListItem extends StatefulWidget {
   final LeadModel lead;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
-  final VoidCallback? onDelete; // Add delete callback
+  final VoidCallback? onDelete;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
   final Widget? leading;
@@ -82,7 +81,11 @@ class _LeadListItemState extends State<LeadListItem>
     if (widget.onEdit != null) {
       widget.onEdit!();
     } else {
-      context.showEditLeadSheet(widget.lead, onLeadSaved: () {});
+      Get.snackbar(
+        'Edit Lead',
+        'Edit functionality will be implemented',
+        snackPosition: SnackPosition.BOTTOM,
+      );
     }
   }
 
@@ -136,173 +139,166 @@ class _LeadListItemState extends State<LeadListItem>
           }
         },
         child: Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          decoration: BoxDecoration(
-            color: theme.cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: theme.colorScheme.onSurface.withOpacity(0.06),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+          // Removed margin and border radius for table format
+          decoration: const BoxDecoration(),
           child: Column(
             children: [
-              // Main transaction-style header
+              // Main content row - table format
               InkWell(
                 onTap: widget.onTap,
-                borderRadius: BorderRadius.circular(12),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
-                      // Drag handle if provided
+                      // Drag handle (left side)
                       if (widget.leading != null) ...[
                         widget.leading!,
                         const SizedBox(width: 0),
                       ],
 
-                      // Left: Avatar with gradient background
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              widget.priorityColor.withOpacity(0.8),
-                              widget.priorityColor,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: widget.priorityColor.withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            (widget.lead.name?.isNotEmpty ?? false)
-                                ? widget.lead.name!
-                                      .substring(0, 1)
-                                      .toUpperCase()
-                                : 'L',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 16),
-
-                      // Middle: Content
+                      // Lead Details - takes flex 3
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        flex: 3,
+                        child: Row(
                           children: [
-                            Text(
-                              widget.lead.name ?? 'Unnamed Lead',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              widget.getRelativeTime(
-                                widget.lead.createdAt ?? DateTime.now(),
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withOpacity(
-                                  0.6,
+                            // Avatar
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    widget.priorityColor.withOpacity(0.1),
+                                    widget.priorityColor.withOpacity(0.05),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
-                                fontWeight: FontWeight.w400,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: widget.priorityColor.withOpacity(0.2),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  (widget.lead.name?.isNotEmpty ?? false)
+                                      ? widget.lead.name!
+                                            .substring(0, 1)
+                                            .toUpperCase()
+                                      : 'L',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: widget.priorityColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(width: 12),
+
+                            // Name and company
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.lead.name ?? 'Unnamed Lead',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (widget.lead.company?.isNotEmpty ??
+                                      false) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.lead.company!,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                            height: 1.2,
+                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
 
-                      // Right: Amount and expand button
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            widget.formatCurrency(
-                              widget.lead.valueAmount ?? 0.0,
+                      // Priority - takes flex 2
+                      Expanded(
+                        flex: 2,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: widget.priorityColor,
+                            decoration: BoxDecoration(
+                              color: widget.statusColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          GestureDetector(
-                            onTap: () => setState(() => _expanded = !_expanded),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.onSurface.withOpacity(
-                                  0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: AnimatedRotation(
-                                turns: _expanded ? 0.5 : 0.0,
-                                duration: const Duration(milliseconds: 200),
-                                child: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 16,
-                                  color: theme.colorScheme.onSurface
-                                      .withOpacity(0.7),
-                                ),
+                            child: Text(
+                              _statusDisplayName(widget.lead.statusId),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: widget.statusColor,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11,
                               ),
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      // Expand button
+                      GestureDetector(
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceVariant.withOpacity(
+                              0.5,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: AnimatedRotation(
+                            turns: _expanded ? 0.5 : 0.0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
 
-              // Expanded content with slide animation
+              // Expanded content
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
                 height: _expanded ? null : 0,
                 child: _expanded
-                    ? Container(
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(
-                              color: theme.colorScheme.onSurface.withOpacity(
-                                0.1,
-                              ),
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            _buildQuickActions(theme),
-                            _buildExpandedDetails(theme),
-                          ],
-                        ),
-                      )
+                    ? _buildExpandedContent(theme)
                     : const SizedBox.shrink(),
               ),
             ],
@@ -312,30 +308,160 @@ class _LeadListItemState extends State<LeadListItem>
     );
   }
 
-  Widget _buildDeleteBackground() {
+  Widget _buildExpandedContent(ThemeData theme) {
     return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.only(right: 20),
-      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF6B6B), Color(0xFFEE5A52)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
+        color: theme.colorScheme.surface.withOpacity(0.5),
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outline.withOpacity(0.1),
+            width: 1,
+          ),
         ),
-        borderRadius: BorderRadius.circular(12),
       ),
-      child: const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
         children: [
-          Icon(Icons.delete_rounded, color: Colors.white, size: 24),
-          SizedBox(height: 4),
-          Text(
-            'Delete',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
+          // Contact info section
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Contact details
+                if (widget.lead.phone?.isNotEmpty ?? false) ...[
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.phone_rounded,
+                        size: 16,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.lead.phone!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+
+                if (widget.lead.email?.isNotEmpty ?? false) ...[
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.email_rounded,
+                        size: 16,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.lead.email!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Contact actions
+                Row(
+                  children: [
+                    // Call button
+                    Expanded(
+                      child: _buildContactButton(
+                        icon: Icons.phone_rounded,
+                        label: 'Call',
+                        color: Colors.green,
+                        onTap: () => _makePhoneCall(widget.lead.phone),
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    // Email button (only if email exists)
+                    if (widget.lead.email?.isNotEmpty ?? false) ...[
+                      Expanded(
+                        child: _buildContactButton(
+                          icon: Icons.email_rounded,
+                          label: 'Email',
+                          color: Colors.blue,
+                          onTap: () => _openEmail(widget.lead.email!),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+
+                    // WhatsApp button
+                    Expanded(
+                      child: _buildContactButton(
+                        icon: Icons.chat_rounded,
+                        label: 'Message',
+                        color: Colors.green.shade700,
+                        onTap: () => _openWhatsApp(widget.lead.phone),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                // Action buttons
+                Row(
+                  children: [
+                    // Edit button
+                    Expanded(
+                      child: _buildActionButton(
+                        icon: Icons.edit_rounded,
+                        label: 'Edit',
+                        color: theme.colorScheme.primary,
+                        onTap: _handleEdit,
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    // Task button
+                    Expanded(
+                      child: _buildActionButton(
+                        icon: Icons.task_alt_rounded,
+                        label: 'Task',
+                        color: Colors.orange,
+                        onTap: _createTaskForLead,
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    // Delete button
+                    Expanded(
+                      child: _buildActionButton(
+                        icon: Icons.delete_rounded,
+                        label: 'Delete',
+                        color: Colors.red,
+                        onTap: _handleDelete,
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Additional info
+                if (_hasAdditionalInfo()) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: _buildAdditionalInfo(theme),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -343,310 +469,222 @@ class _LeadListItemState extends State<LeadListItem>
     );
   }
 
-  Widget _buildQuickActions(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          // Status chip
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: widget.statusColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: widget.statusColor.withOpacity(0.3),
-                width: 1,
-              ),
-            ),
-            child: Text(
-              _statusDisplayName(widget.lead.statusId),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: widget.statusColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 11,
-              ),
-            ),
+  Widget _buildContactButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: color.withOpacity(0.2), width: 1),
           ),
-
-          const Spacer(),
-
-          // Quick action buttons
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Column(
             children: [
-              _buildActionButton(
-                icon: Icons.edit_rounded,
-                color: Colors.blue,
-                onTap: _handleEdit,
-                tooltip: 'Edit',
-              ),
-              const SizedBox(width: 8),
-              _buildActionButton(
-                icon: Icons.phone_rounded,
-                color: Colors.green,
-                onTap: () => _makePhoneCall(widget.lead.phone),
-                tooltip: 'Call',
-              ),
-              const SizedBox(width: 8),
-              _buildActionButton(
-                icon: Icons.message_rounded,
-                color: Colors.green.shade700,
-                onTap: () => _openWhatsApp(widget.lead.phone),
-                tooltip: 'WhatsApp',
-              ),
-              const SizedBox(width: 8),
-              _buildActionButton(
-                icon: Icons.task_alt_rounded,
-                color: Colors.orange,
-                onTap: _createTaskForLead,
-                tooltip: 'Task',
-              ),
-              const SizedBox(width: 8),
-              _buildActionButton(
-                icon: Icons.delete_rounded,
-                color: Colors.red,
-                onTap: _handleDelete,
-                tooltip: 'Delete',
+              Icon(icon, size: 18, color: color),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildActionButton({
     required IconData icon,
+    required String label,
     required Color color,
     required VoidCallback onTap,
-    required String tooltip,
   }) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
+    final theme = Theme.of(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
         child: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withOpacity(0.08),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withOpacity(0.2)),
+            border: Border.all(color: color.withOpacity(0.15), width: 1),
           ),
-          child: Icon(icon, size: 18, color: color),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildExpandedDetails(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Company and title
-          if ((widget.lead.company?.isNotEmpty ?? false) ||
-              (widget.lead.title?.isNotEmpty ?? false)) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: theme.colorScheme.primary.withOpacity(0.1),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.business_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${widget.lead.title ?? ''} at ${widget.lead.company ?? ''}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+  bool _hasAdditionalInfo() {
+    return (widget.lead.source?.isNotEmpty ?? false) ||
+        (widget.lead.ownerUserId?.isNotEmpty ?? false) ||
+        (widget.lead.priority?.isNotEmpty ?? false);
+  }
+
+  Widget _buildAdditionalInfo(ThemeData theme) {
+    return Row(
+      children: [
+        // Priority
+        if (widget.lead.priority?.isNotEmpty ?? false) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: widget.priorityColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
             ),
-            const SizedBox(height: 12),
-          ],
-
-          // Contact info row
-          Row(
-            children: [
-              // Phone
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => _makePhoneCall(widget.lead.phone),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green.withOpacity(0.2)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.phone_rounded,
-                          size: 16,
-                          color: Colors.green,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            widget.lead.phone,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.green,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              if (widget.lead.email?.isNotEmpty ?? false) ...[
-                const SizedBox(width: 8),
-                // Email
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.withOpacity(0.2)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.email_rounded, size: 16, color: Colors.blue),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            widget.lead.email!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.blue,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.flag_rounded, size: 10, color: widget.priorityColor),
+                const SizedBox(width: 3),
+                Text(
+                  widget.lead.priority!.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: widget.priorityColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 9,
                   ),
                 ),
               ],
-            ],
+            ),
           ),
+          const SizedBox(width: 6),
+        ],
 
-          const SizedBox(height: 16),
-
-          // Bottom info row
+        // Source
+        if (widget.lead.source?.isNotEmpty ?? false) ...[
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: theme.colorScheme.onSurface.withOpacity(0.02),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: theme.colorScheme.onSurface.withOpacity(0.1),
-              ),
+              color: theme.colorScheme.secondary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.lead.source?.isNotEmpty ?? false) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      widget.lead.source!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 10,
-                      ),
-                    ),
+                Icon(
+                  Icons.source_rounded,
+                  size: 10,
+                  color: theme.colorScheme.secondary,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  widget.lead.source!,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.secondary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 9,
                   ),
-                  const SizedBox(width: 8),
-                ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
 
-                // Owner
+        const Spacer(),
+
+        // Owner
+        if (widget.lead.ownerUserId?.isNotEmpty ?? false) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.tertiary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Container(
-                  width: 20,
-                  height: 20,
+                  width: 12,
+                  height: 12,
                   decoration: BoxDecoration(
-                    color: widget.statusColor.withOpacity(0.2),
+                    color: theme.colorScheme.tertiary.withOpacity(0.2),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Text(
-                      (widget.lead.ownerUserId?.isNotEmpty ?? false)
-                          ? widget.lead.ownerUserId!
-                                .substring(0, 1)
-                                .toUpperCase()
-                          : 'U',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: widget.statusColor,
+                      widget.lead.ownerUserId!.substring(0, 1).toUpperCase(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.tertiary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 9,
+                        fontSize: 8,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    (widget.lead.ownerUserId?.isNotEmpty ?? false)
-                        ? widget.lead.ownerUserId!
-                        : 'Unassigned',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.6),
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-
-                // Priority indicator
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: widget.priorityColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    widget.lead.priority?.toUpperCase() ?? 'NORMAL',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: widget.priorityColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 9,
-                    ),
+                const SizedBox(width: 4),
+                Text(
+                  widget.lead.ownerUserId!,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.tertiary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 9,
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDeleteBackground() {
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.red.shade400, Colors.red.shade600],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+      ),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.delete_rounded, color: Colors.white, size: 20),
+          SizedBox(height: 2),
+          Text(
+            'Delete',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 10,
             ),
           ),
         ],
@@ -655,11 +693,22 @@ class _LeadListItemState extends State<LeadListItem>
   }
 
   void _createTaskForLead() {
-    context.showAddTaskSheet(leadId: widget.lead.id, onTaskSaved: () {});
+    Get.snackbar(
+      'Create Task',
+      'Task creation will be implemented',
+      snackPosition: SnackPosition.BOTTOM,
+    );
   }
 
   void _makePhoneCall(String phoneNumber) async {
     final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber);
+    if (await canLaunchUrl(launchUri)) {
+      await launchUrl(launchUri);
+    }
+  }
+
+  void _openEmail(String email) async {
+    final Uri launchUri = Uri(scheme: 'mailto', path: email);
     if (await canLaunchUrl(launchUri)) {
       await launchUrl(launchUri);
     }

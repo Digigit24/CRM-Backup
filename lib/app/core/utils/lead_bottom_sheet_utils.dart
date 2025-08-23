@@ -1,26 +1,30 @@
 // lib/core/utils/lead_bottom_sheet_utils.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../data/models/lead_model.dart';
-import '../../global_widgets/crm_bottom_sheet_wrapper.dart';
+import '../../global_widgets/global_bottom_sheet_handler.dart';
 
 class LeadBottomSheetUtils {
+  /// Show lead bottom sheet using global handler
+  static Future<void> _showLeadBottomSheet(
+    BuildContext context, {
+    LeadModel? existingLead,
+    VoidCallback? onLeadSaved,
+  }) async {
+    // Use the global extension method
+    await context.showGlobalLeadForm(
+      existingLead: existingLead,
+      onLeadSaved: onLeadSaved,
+    );
+  }
+
   static Future<void> showAddLeadBottomSheet(
     BuildContext context, {
     VoidCallback? onLeadSaved,
   }) async {
-    // Show the CrmBottomSheetWrapper for adding new lead
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      enableDrag: true,
-      isDismissible: true,
-      builder: (context) => CrmBottomSheetWrapper(
-        type: CrmBottomSheetType.leads,
-        onLeadSaved: onLeadSaved,
-      ),
-    );
+    HapticFeedback.lightImpact();
+    await _showLeadBottomSheet(context, onLeadSaved: onLeadSaved);
   }
 
   static Future<void> showEditLeadBottomSheet(
@@ -28,36 +32,24 @@ class LeadBottomSheetUtils {
     LeadModel lead, {
     VoidCallback? onLeadSaved,
   }) async {
-    // Show the CrmBottomSheetWrapper for editing existing lead
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      enableDrag: true,
-      isDismissible: true,
-      builder: (context) => CrmBottomSheetWrapper(
-        type: CrmBottomSheetType.leads,
-        existingLead: lead, // Pass the existing lead for editing
-        onLeadSaved: onLeadSaved,
-      ),
+    HapticFeedback.lightImpact();
+    await _showLeadBottomSheet(
+      context,
+      existingLead: lead,
+      onLeadSaved: onLeadSaved,
     );
   }
 
-  /// Quick helper to show lead form from anywhere in the app
   static Future<void> showLeadForm(
     BuildContext context, {
     LeadModel? existingLead,
     VoidCallback? onLeadSaved,
   }) async {
-    if (existingLead != null) {
-      await showEditLeadBottomSheet(
-        context,
-        existingLead,
-        onLeadSaved: onLeadSaved,
-      );
-    } else {
-      await showAddLeadBottomSheet(context, onLeadSaved: onLeadSaved);
-    }
+    await _showLeadBottomSheet(
+      context,
+      existingLead: existingLead,
+      onLeadSaved: onLeadSaved,
+    );
   }
 }
 
